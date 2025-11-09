@@ -1,0 +1,192 @@
+DATA BUNDLE FOR REPOSITORY: amzn/smoke-framework
+========================================
+
+--- REPOSITORY DEPENDENCY FILES ---
+
+<Package_swift>
+// swift-tools-version:5.6
+//
+// Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License").
+// You may not use this file except in compliance with the License.
+// A copy of the License is located at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// or in the "license" file accompanying this file. This file is distributed
+// on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either
+// express or implied. See the License for the specific language governing
+// permissions and limitations under the License.
+
+import PackageDescription
+
+let package = Package(
+    name: "smoke-framework",
+    platforms: [
+        .macOS(.v10_15), .iOS(.v13), .tvOS(.v13), .watchOS(.v6)
+        ],
+    products: [
+        .library(
+            name: "SmokeOperations",
+            targets: ["SmokeOperations"]),
+        .library(
+            name: "_SmokeOperationsConcurrency",
+            targets: ["_SmokeOperationsConcurrency"]),
+        .library(
+            name: "SmokeOperationsHTTP1",
+            targets: ["SmokeOperationsHTTP1"]),
+        .library(
+            name: "_SmokeOperationsHTTP1Concurrency",
+            targets: ["_SmokeOperationsHTTP1Concurrency"]),
+        .library(
+            name: "SmokeOperationsHTTP1Server",
+            targets: ["SmokeOperationsHTTP1Server"]),
+        .library(
+            name: "SmokeInvocation",
+            targets: ["SmokeInvocation"]),
+        .library(
+            name: "SmokeHTTP1",
+            targets: ["SmokeHTTP1"]),
+        .library(
+            name: "SmokeAsync",
+            targets: ["SmokeAsync"]),
+        .library(
+            name: "SmokeAsyncHTTP1",
+            targets: ["SmokeAsyncHTTP1"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/apple/swift-log.git", from: "1.0.0"),
+        .package(url: "https://github.com/apple/swift-metrics.git", "1.0.0"..<"3.0.0"),
+        .package(url: "https://github.com/apple/swift-nio.git", from: "2.0.0"),
+        .package(url: "https://github.com/apple/swift-nio-extras.git", from: "1.0.0"),
+        .package(url: "https://github.com/amzn/smoke-http.git", from: "3.0.0"),
+        .package(url: "https://github.com/apple/swift-distributed-tracing.git", from: "1.0.0"),
+    ],
+    targets: [
+        .target(
+            name: "SmokeInvocation", dependencies: [
+                .product(name: "Logging", package: "swift-log"),
+            ]),
+        .target(
+            name: "SmokeHTTP1", dependencies: [
+                .product(name: "Logging", package: "swift-log"),
+                .product(name: "NIO", package: "swift-nio"),
+                .product(name: "NIOHTTP1", package: "swift-nio"),
+                .product(name: "NIOFoundationCompat", package: "swift-nio"),
+                .product(name: "NIOExtras", package: "swift-nio-extras"),
+                .product(name: "SmokeHTTPClient", package: "smoke-http"),
+                .target(name: "SmokeInvocation"),
+            ]),
+        .target(
+            name: "SmokeOperations", dependencies: [
+                .product(name: "Logging", package: "swift-log"),
+                .product(name: "Metrics", package: "swift-metrics"),
+                .product(name: "Tracing", package: "swift-distributed-tracing"),
+                .target(name: "SmokeInvocation"),
+            ]),
+        .target(
+            name: "_SmokeOperationsConcurrency", dependencies: [
+                .target(name: "SmokeOperations"),
+            ]),
+        .target(
+            name: "SmokeOperationsHTTP1", dependencies: [
+                .target(name: "SmokeOperations"),
+                .product(name: "QueryCoding", package: "smoke-http"),
+                .product(name: "HTTPPathCoding", package: "smoke-http"),
+                .product(name: "HTTPHeadersCoding", package: "smoke-http"),
+                .product(name: "SmokeHTTPClient", package: "smoke-http"),
+            ]),
+        .target(
+            name: "_SmokeOperationsHTTP1Concurrency", dependencies: [
+                .target(name: "SmokeOperationsHTTP1"),
+                .target(name: "_SmokeOperationsConcurrency"),
+            ]),
+        .target(
+            name: "SmokeOperationsHTTP1Server", dependencies: [
+                .target(name: "SmokeOperationsHTTP1"),
+                .target(name: "SmokeHTTP1"),
+            ]),
+        .target(
+            name: "SmokeAsync", dependencies: [
+                .product(name: "Logging", package: "swift-log"),
+                .product(name: "NIO", package: "swift-nio"),
+                .target(name: "SmokeOperations"),
+            ]),
+        .target(
+            name: "SmokeAsyncHTTP1", dependencies: [
+                .product(name: "NIOHTTP1", package: "swift-nio"),
+                .target(name: "SmokeAsync"),
+                .target(name: "SmokeOperationsHTTP1"),
+            ]),
+        .testTarget(
+            name: "SmokeOperationsHTTP1Tests", dependencies: [
+                .target(name: "SmokeOperationsHTTP1"),
+                .target(name: "SmokeHTTP1"),
+            ]),
+    ],
+    swiftLanguageVersions: [.v5]
+)
+
+</Package_swift>
+
+--- OPEN PULL REQUESTS (Limit 10) ---
+
+- Title: Add operation identifier to invocation context; allow known errors to be returned from Smoke operation
+  Author: pbthif
+  URL: https://github.com/amzn/smoke-framework/pull/90
+
+- Title: Add discussion on the Context Type.
+  Author: tachyonics
+  URL: https://github.com/amzn/smoke-framework/pull/113
+
+- Title: Bump github.com/apple/swift-nio-http2 from 1.27.0 to 1.28.1
+  Author: dependabot[bot]
+  URL: https://github.com/amzn/smoke-framework/pull/132
+
+- Title: Scope down GitHub token permissions for swift.yml
+  Author: AdnaneKhan
+  URL: https://github.com/amzn/smoke-framework/pull/135
+
+--- RECENT COMMIT HISTORY (Limit 10) ---
+
+- Message: Merge pull request #133 from amzn/smoke-http-3.0.0
+  Author: jwenzhon
+  Date: 2024-07-18T21:23:48Z
+
+- Message: Update smoke-http to 3.0.0
+  Author: Daniel Jin
+  Date: 2024-07-18T00:02:25Z
+
+- Message: Merge pull request #131 from amzn/metadata-provider
+  Author: tachyonics
+  Date: 2023-11-12T23:30:24Z
+
+- Message: Add to README about the MetadataProvider.
+  Author: Simon Pilkington
+  Date: 2023-11-10T20:53:59Z
+
+- Message: Add metadata provider.
+  Author: Simon Pilkington
+  Date: 2023-11-10T06:36:54Z
+
+- Message: Merge pull request #130 from amzn/disable_two_spans
+  Author: tachyonics
+  Date: 2023-09-13T20:03:35Z
+
+- Message: Disable using two spans per operation.
+  Author: Simon Pilkington
+  Date: 2023-09-13T18:26:59Z
+
+- Message: Merge pull request #129 from amzn/apply_standard_formatting
+  Author: tachyonics
+  Date: 2023-09-13T17:35:12Z
+
+- Message: Apply standard formatting.
+  Author: Simon Pilkington
+  Date: 2023-09-08T16:42:22Z
+
+- Message: Merge pull request #128 from amzn/code_cleanup_conditional_compilation
+  Author: tachyonics
+  Date: 2023-09-08T16:05:19Z
+
