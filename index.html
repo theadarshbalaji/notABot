@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track 2: Codebase & Repository Explorer Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            color: #ffffff;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .subtitle {
+            color: #b8c5d6;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #ffffff;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s, background-color 0.3s;
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+        }
+
+        input[type="text"]::placeholder,
+        textarea::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        textarea {
+            min-height: 120px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: rgba(150, 150, 150, 0.5);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            color: #ffffff;
+            font-size: 1.2em;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .result.active {
+            display: block;
+        }
+
+        .result h2 {
+            color: #ffffff;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        #result-box {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 25px;
+            color: #ffffff;
+        }
+
+        #result-box h3 {
+            color: #667eea;
+            margin-bottom: 12px;
+            font-size: 1.3em;
+        }
+
+        #result-box p {
+            line-height: 1.6;
+            margin-bottom: 20px;
+            color: #e0e0e0;
+        }
+
+        #result-box ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        #result-box ul li {
+            background: rgba(102, 126, 234, 0.2);
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            border-left: 3px solid #667eea;
+        }
+
+        .language-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .error {
+            background: rgba(255, 100, 100, 0.2);
+            border: 1px solid rgba(255, 100, 100, 0.5);
+            color: #ffcccc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .info-box {
+            background: rgba(33, 150, 243, 0.2);
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #b8d4f1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Track 2: Codebase & Repository Explorer Agent</h1>
+        <p class="subtitle">AI analysis powered by AWS Bedrock</p>
+
+        <div class="info-box">
+            💡 Enter a GitHub repository URL and optional code snippet for AI analysis
+        </div>
+
+        <form id="analysisForm">
+            <div class="input-group">
+                <label for="repoUrl">GitHub Repository URL</label>
+                <input 
+                    type="text" 
+                    id="repoUrl" 
+                    placeholder="https://github.com/username/repository"
+                    required
+                >
+            </div>
+
+            <div class="input-group">
+                <label for="codeSnippet">Code Snippet (Optional)</label>
+                <textarea 
+                    id="codeSnippet" 
+                    placeholder="Paste code here for specific analysis..."
+                ></textarea>
+            </div>
+
+            <button type="submit" id="analyzeBtn">🔍 Analyze Repository</button>
+        </form>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing with AI... This may take a few moments</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="result" id="result">
+            <h2>📊 Analysis Result</h2>
+            <div id="result-box"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://ph5c7m0o89.execute-api.us-east-1.amazonaws.com/prod/';
+
+        document.getElementById('analysisForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const repoUrl = document.getElementById('repoUrl').value.trim();
+            const codeSnippet = document.getElementById('codeSnippet').value.trim();
+            
+            // Extract repo name from URL
+            let repoName = repoUrl;
+            try {
+                const urlParts = repoUrl.split('/');
+                if (urlParts.length >= 2) {
+                    repoName = urlParts[urlParts.length - 2] + '/' + urlParts[urlParts.length - 1];
+                }
+            } catch (e) {
+                repoName = repoUrl;
+            }
+
+            // Generate a commit ID (timestamp-based)
+            const commitId = 'analysis-' + Date.now();
+
+            // Show loading state
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('result').classList.remove('active');
+            document.getElementById('error').classList.remove('active');
+            document.getElementById('analyzeBtn').disabled = true;
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        repo_name: repoName,
+                        commit_id: commitId,
+                        code_snippet: codeSnippet || `Analysis of repository: ${repoUrl}`
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Parse and display result nicely
+                    displayResult(data);
+                    document.getElementById('result').classList.add('active');
+                } else {
+                    throw new Error(data.error || 'Analysis failed');
+                }
+
+            } catch (error) {
+                document.getElementById('error').textContent = 
+                    '❌ Error: ' + error.message;
+                document.getElementById('error').classList.add('active');
+            } finally {
+                document.getElementById('loading').classList.remove('active');
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        });
+
+        function displayResult(data) {
+            const resultBox = document.getElementById('result-box');
+            let html = '';
+
+            // Display message if available
+            if (data.message) {
+                html += `<p><strong>✅ ${data.message}</strong></p>`;
+            }
+
+            // Display report data
+            if (data.report) {
+                const report = data.report;
+
+                // Display language
+                if (report.language) {
+                    html += `<span class="language-badge">📝 Language: ${report.language}</span><br><br>`;
+                }
+
+                // Display summary
+                if (report.summary) {
+                    html += `<h3>Summary</h3>`;
+                    html += `<p>${report.summary}</p>`;
+                }
+
+                // Display dependencies
+                if (report.dependencies && report.dependencies.length > 0) {
+                    html += `<h3>Dependencies (${report.dependencies.length})</h3>`;
+                    html += `<ul>`;
+                    report.dependencies.forEach(dep => {
+                        html += `<li>📦 ${dep}</li>`;
+                    });
+                    html += `</ul>`;
+                } else if (report.dependencies) {
+                    html += `<h3>Dependencies</h3>`;
+                    html += `<p>No dependencies found.</p>`;
+                }
+            } else {
+                // Fallback: display raw JSON if structure is different
+                html = `<pre style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 8px; overflow-x: auto;">${JSON.stringify(data, null, 2)}</pre>`;
+            }
+
+            resultBox.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
