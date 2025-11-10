@@ -84,6 +84,25 @@ Each repository analysis:
 - Stores timestamped insights in DynamoDB
 - Returns actionable recommendations to the user
 
+📁 RepositoryAnalyser Project Structure
+RepositoryAnalyser/
+├── cdk/                            <-- (Contains old CDK setup files - Kept for documentation)
+│   ├── app.py
+│   └── cdk/
+│       └── cdk_stack.py
+|
+├── lambda/                         <-- Backend Code Base
+│   └── orchestrator/
+│       └── lambda_function.py      <-- The final working Python code (Handler: 'handler')
+|
+├── amplify-upload/                 <-- Source folder for final Frontend zip
+│   └── index.html                  <-- Your working, presented frontend
+│
+├── .gitignore
+├── README.md                       <-- Your main documentation file
+|
+└── RepositoryAnalyser-Frontend.zip <-- FINAL DEPLOYMENT ARTIFACT
+
 ## 🚧 Manual Deployment: The Hackathon Story
 
 ### The Challenge
