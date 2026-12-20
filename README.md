@@ -1,272 +1,71 @@
-# CodebaseGuru: AI-Powered Repository Explorer Agent
+# CodebaseGuru
 
-> **Observe → Reason → Act**: Intelligent GitHub repository analysis powered by AWS serverless architecture and generative AI.
+**An AI agent that reads any public GitHub repository and returns a health report covering stack, key dependencies, current activity and risks, built serverless on AWS for a hackathon.**
 
-## 🏆 Hackathon Submission
+`Python` `AWS Lambda` `API Gateway` `Amazon Bedrock (Mistral 7B)` `DynamoDB` `GitHub REST API`
 
-**Track 2**: Codebase & Repository Explorer Agent  
-**Team**: CodebaseGuru  
-**Status**: ✅ Fully Functional & Deployed
+Our team, *notABot*, built this for Track 2 (Codebase & Repository Explorer Agent) of the AWS Workshop Studio hackathon in November 2025. The agent follows a simple loop:
 
-## 🎯 Overview & Demo
+1. **Observe:** pull a repository's dependency manifests, open pull requests and recent commits from the GitHub API.
+2. **Reason:** pack that evidence into a structured prompt and have Mistral 7B on Amazon Bedrock analyse it.
+3. **Act:** return a markdown report with a health score, and store it in DynamoDB so a repository can be tracked over time.
 
-CodebaseGuru is an AI-powered agent that analyzes any public GitHub repository and generates actionable insights following a three-stage workflow:
+## My part: the GitHub data layer
 
-1. **Observe** – Fetches repository metadata, structure, and recent commits from the GitHub API
-2. **Reason** – Uses Amazon Bedrock's Mistral 7B model to analyze code quality, architecture patterns, and potential issues
-3. **Act** – Generates a comprehensive health score and stores insights in DynamoDB for historical tracking
+I built the agent's eyes, [`agent/github_fetcher.py`](agent/github_fetcher.py). Everything the model reasons about comes from it.
 
-**Live API Endpoint**: `https://ph5c7m0o89.execute-api.us-east-1.amazonaws.com/prod/`
+- **Stack detection:** probes the repository root for the manifests of nine ecosystems: npm, pip, Maven, Gradle (Groovy and Kotlin), Bundler, Go modules, Cargo, Composer and SwiftPM.
+- **Activity:** collects the 10 newest open pull requests and the 10 most recent commits, keeping only the fields a model needs.
+- **LLM-ready context:** packs it all into one plain-text *bundle*, with `[SECTION]` headers and an `<xml_tag>` around each file, so the model can tell exactly where each file starts and ends.
 
-### What Makes This Special
-
-This project was built entirely within the constraints of AWS Workshop Studio's restricted environment—no CDK, no CloudShell, no IAM modifications. Every component was deployed manually through the AWS Console, demonstrating practical cloud architecture skills under real-world constraints.
-
-## 🏗️ Architecture
-
-```
-┌─────────────────┐
-│   User/Client   │
-└────────┬────────┘
-         │ HTTPS POST
-         ▼
-┌─────────────────────────┐
-│    API Gateway (REST)   │
-│  POST / (CORS enabled)  │
-└────────┬────────────────┘
-         │ Lambda Proxy Integration
-         ▼
-┌──────────────────────────────────┐
-│     AWS Lambda Function          │
-│   (OrchestratorLambda)           │
-│                                   │
-│  1. Parse request                │
-│  2. Fetch GitHub data (urllib)   │
-│  3. Invoke Bedrock AI            │
-│  4. Store results in DynamoDB    │
-└─────┬──────────────┬─────────────┘
-      │              │
-      ▼              ▼
-┌──────────────┐  ┌─────────────────┐
-│   Amazon     │  │    Amazon       │
-│   Bedrock    │  │    DynamoDB     │
-│              │  │                 │
-│ Mistral 7B   │  │  RepoInsights   │
-│  Instruct    │  │  Table          │
-└──────────────┘  └─────────────────┘
-      │
-      │ (Data Source)
-      ▼
-┌──────────────┐
-│  GitHub API  │
-│  (Public)    │
-└──────────────┘
-```
-
-## 🔧 AWS Integration & Score Summary
-
-| AWS Service | Purpose | Integration Details |
-|-------------|---------|---------------------|
-| **API Gateway** | REST API Front Door | Single `POST /` endpoint triggers analysis workflow |
-| **AWS Lambda** | Orchestration & Compute | Python runtime fetches GitHub data and coordinates AI analysis |
-| **Amazon Bedrock** | AI Reasoning Core | `mistral.mistral-7b-instruct-v0:2` model generates insights and health scores |
-| **Amazon DynamoDB** | Persistence Layer | `RepoInsights` table stores all reports (PK: `repo_name`, SK: `commit_id`) |
-
-### The Complete Loop
-
-```
-Request → API Gateway → Lambda → [GitHub API + Bedrock AI] → DynamoDB → Response
-```
-
-Each repository analysis:
-- Fetches live data from GitHub's public API
-- Processes it through Bedrock's generative AI
-- Stores timestamped insights in DynamoDB
-- Returns actionable recommendations to the user
-
-## 🚧 Manual Deployment: The Hackathon Story
-
-### The Challenge
-
-This project was built in **AWS Workshop Studio** with significant restrictions:
-- ❌ No AWS CDK or CloudFormation
-- ❌ No CloudShell access
-- ❌ No IAM policy modifications
-- ❌ No Lambda Layers (blocked by permissions)
-- ✅ Only AWS Console access available
-
-### The Solution: Resourcefulness Under Constraints
-
-#### Critical Decision #1: Leveraging Pre-Existing IAM Role
-
-Instead of creating new IAM roles (impossible), we used the workshop's pre-provisioned role:
-
-**Role Name**: `lambda-iam-role-cfn-ImageEditBackendRole-G68zNHL3jbn3`
-
-**Key Discovery**: This role already contained the exact permissions needed:
-- `bedrock:InvokeModel` – For AI analysis
-- `dynamodb:PutItem` – For storing results
-- `logs:CreateLogGroup/CreateLogStream/PutLogEvents` – For CloudWatch logging
-
-This demonstrated the ability to work with existing infrastructure and validate permissions through testing rather than policy inspection.
-
-#### Critical Decision #2: Using Python's Built-in `urllib` Library
-
-Since Lambda Layers were blocked, external libraries like `requests` couldn't be used. Solution: Use Python's standard library `urllib` to make HTTP calls to the GitHub API.
-
-```python
-import urllib.request
-import urllib.parse
-import json
-
-# Fetch repository data directly
-url = f"https://api.github.com/repos/{repo_name}"
-with urllib.request.urlopen(url) as response:
-    repo_data = json.loads(response.read())
-```
-
-**Impact**: This approach required no external dependencies, enabling the Lambda to function with zero setup overhead.
-
-### Step-by-Step Deployment
-
-#### 1. Create DynamoDB Table
-```
-Console: DynamoDB → Create Table
-- Table name: RepoInsights
-- Partition key: repo_name (String)
-- Sort key: commit_id (String)
-- Defaults: On-demand capacity
-```
-
-#### 2. Create Lambda Function
-```
-Console: Lambda → Create Function
-- Name: OrchestratorLambda
-- Runtime: Python 3.12
-- Execution role: Use existing role
-  → lambda-iam-role-cfn-ImageEditBackendRole-G68zNHL3jbn3
-- Handler: lambda_function.lambda_handler
-- Code: [Paste lambda_function.py]
-- Deploy
-```
-
-#### 3. Create API Gateway
-```
-Console: API Gateway → Create REST API
-- Name: CodebaseGuruAPI
-- Endpoint: Regional
-- Create POST method:
-  - Integration: Lambda Function (OrchestratorLambda)
-  - Enable Lambda Proxy Integration
-- Enable CORS (Actions → Enable CORS)
-- Deploy API:
-  - Stage: prod
-  - Note Invoke URL
-```
-
-#### 4. Test & Validate
-```
-Use curl, Postman, or PowerShell to send POST requests
-- Verify Lambda execution in CloudWatch Logs
-- Check DynamoDB for stored items
-- Confirm Bedrock invocation in CloudWatch metrics
-```
-
-## 💻 Usage
-
-### API Request Format
-
-**Endpoint**: `https://ph5c7m0o89.execute-api.us-east-1.amazonaws.com/prod/`
-
-**Method**: `POST`
-
-**Headers**: `Content-Type: application/json`
-
-**Request Body**:
-```json
-{
-  "repo_name": "torvalds/linux",
-  "commit_id": "analysis-001",
-  "code_snippet": "Optional: paste specific code for focused analysis"
-}
-```
-
-### Example: Analyze Linux Kernel
+There's a real bundle for [`amzn/smoke-framework`](examples/sample_bundle_amzn_smoke-framework.txt) in `examples/`.
 
 ```bash
-curl -X POST https://ph5c7m0o89.execute-api.us-east-1.amazonaws.com/prod/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "repo_name": "torvalds/linux",
-    "commit_id": "2024-analysis",
-    "code_snippet": ""
-  }'
+pip install -r requirements.txt
+export GITHUB_TOKEN=<a read-only token>
+python agent/github_fetcher.py facebook/react     # writes facebook_react_bundle.txt
 ```
 
-### Example: PowerShell
+## Architecture
 
-```powershell
-Invoke-RestMethod `
-  -Uri "https://ph5c7m0o89.execute-api.us-east-1.amazonaws.com/prod/" `
-  -Method Post `
-  -Body '{"repo_name":"facebook/react","commit_id":"health-check-001"}' `
-  -ContentType "application/json"
+```
+web/index.html ──POST──▶ API Gateway (REST, CORS)
+                              │
+                              ▼
+                       Lambda orchestrator (Python 3.12)
+                         ├─ GitHub API      (observe)
+                         ├─ Amazon Bedrock  (reason: Mistral 7B Instruct)
+                         └─ DynamoDB        (act: RepoInsights table)
 ```
 
-### Response Format
+## Built under constraints
 
-```json
-{
-  "message": "Analysis complete",
-  "repo_name": "torvalds/linux",
-  "commit_id": "2024-analysis",
-  "analysis": "## Repository Health Score: 92/100\n\n### Strengths:\n- Excellent documentation\n- Active maintenance...\n\n### Recommendations:\n- Consider adding CI/CD workflows\n- Update dependency versions..."
-}
+The workshop account blocked CloudFormation, CDK deploys, CloudShell, IAM changes and Lambda layers. So the team:
+
+- deployed every resource by hand in the console;
+- reused the account's pre-provisioned execution role, which already allowed `bedrock:InvokeModel` and `dynamodb:PutItem`;
+- made the Lambda's HTTP calls with only the standard library's `urllib`.
+
+The CDK stack in `cdk/` describes the same setup, ready to deploy anywhere these limits don't apply.
+
+## Calling the API
+
+```bash
+curl -X POST "$API_URL" -H "Content-Type: application/json" \
+  -d '{"repo_name": "facebook/react", "commit_id": "health-check-001"}'
 ```
 
-## 🔍 Viewing Stored Results
+The reply carries the analysis as markdown (`## Repository Health Score: 92/100`, strengths, recommendations). The endpoint ran in the hackathon's temporary AWS account, so to try it you need to deploy your own stack.
 
-1. Navigate to **DynamoDB Console**
-2. Select **RepoInsights** table
-3. Click **Explore table items**
-4. View all analyses with timestamps and AI-generated insights
+## Repository layout
 
-Each item contains:
-- `repo_name` (Partition Key)
-- `commit_id` (Sort Key)
-- `timestamp` (ISO 8601 format)
-- `analysis` (Full AI-generated report)
-- `code_snippet` (If provided)
+```
+agent/      GitHub data fetcher and prompt builder (mine)
+web/        single-page front end that calls the API
+cdk/        AWS CDK stack: DynamoDB table, Lambda, API Gateway
+examples/   a sample data bundle
+```
 
-## 🎯 Key Technical Achievements
+## Team
 
-✅ **Full AWS Integration**: Seamless orchestration across 4 AWS services  
-✅ **Production-Ready API**: CORS-enabled, error-handled, and documented  
-✅ **AI-Powered Analysis**: Real generative AI using Amazon Bedrock  
-✅ **Persistent Storage**: Historical tracking in DynamoDB  
-✅ **Zero Dependencies**: Built using only Python standard library  
-✅ **Constraint-Driven Innovation**: Successful deployment despite workshop restrictions  
-
-## 🚀 Future Enhancements
-
-- **GET Endpoint**: Retrieve historical analyses by repository
-- **Pagination**: Handle large result sets from DynamoDB
-- **Authentication**: Add Amazon Cognito for user management
-- **Batch Processing**: Queue multiple repositories with SQS
-- **Frontend Hosting**: Deploy static website to S3 + CloudFront
-- **Multi-Model Analysis**: Compare insights from different Bedrock models
-- **GitHub Webhooks**: Auto-analyze on new commits
-
-## 👥 Team & License
-
-**CodebaseGuru Team**
-
-This project was built for the AWS Workshop Studio Hackathon to demonstrate practical serverless architecture and AI integration skills under real-world constraints.
-
-**License**: MIT (Demonstration/Educational Project)
-
----
-
-**Built with**: AWS Lambda • API Gateway • Bedrock • DynamoDB • Python • GitHub API
-
-**Powered by**: Amazon Bedrock (Mistral 7B Instruct)
+Built with [@AaravGang](https://github.com/AaravGang) and [@agentppboop](https://github.com/agentppboop). Upstream repository: [AaravGang/notABot](https://github.com/AaravGang/notABot).
