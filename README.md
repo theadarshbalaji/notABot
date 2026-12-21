@@ -6,17 +6,17 @@
 
 Our team, *notABot*, built this for Track 2 (Codebase & Repository Explorer Agent) of the AWS Workshop Studio hackathon in November 2025. The agent follows a simple loop:
 
-1. **Observe:** pull a repository's dependency manifests, open pull requests and recent commits from the GitHub API.
-2. **Reason:** pack that evidence into a structured prompt and have Mistral 7B on Amazon Bedrock analyse it.
-3. **Act:** return a markdown report with a health score, and store it in DynamoDB so a repository can be tracked over time.
+1. Observe: pull a repository's dependency manifests, open pull requests and recent commits from the GitHub API.
+2. Reason: pack that evidence into a structured prompt and have Mistral 7B on Amazon Bedrock analyse it.
+3. Act: return a markdown report with a health score, and store it in DynamoDB so a repository can be tracked over time.
 
 ## My part: the GitHub data layer
 
-I built the agent's eyes, [`agent/github_fetcher.py`](agent/github_fetcher.py). Everything the model reasons about comes from it.
+I wrote [`agent/github_fetcher.py`](agent/github_fetcher.py), which collects everything the model sees.
 
-- **Stack detection:** probes the repository root for the manifests of nine ecosystems: npm, pip, Maven, Gradle (Groovy and Kotlin), Bundler, Go modules, Cargo, Composer and SwiftPM.
-- **Activity:** collects the 10 newest open pull requests and the 10 most recent commits, keeping only the fields a model needs.
-- **LLM-ready context:** packs it all into one plain-text *bundle*, with `[SECTION]` headers and an `<xml_tag>` around each file, so the model can tell exactly where each file starts and ends.
+- Stack detection: it probes the repository root for the manifests of nine ecosystems: npm, pip, Maven, Gradle (Groovy and Kotlin), Bundler, Go modules, Cargo, Composer and SwiftPM.
+- Activity: it collects the 10 newest open pull requests and the 10 most recent commits, keeping only the fields a model needs.
+- Context for the model: it packs everything into one plain-text *bundle*, with `[SECTION]` headers and an `<xml_tag>` around each file, so the model can tell where each file starts and ends.
 
 There's a real bundle for [`amzn/smoke-framework`](examples/sample_bundle_amzn_smoke-framework.txt) in `examples/`.
 
